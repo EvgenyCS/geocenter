@@ -1,5 +1,5 @@
 import React from 'react';
-import { Info, Calculator, Target } from 'lucide-react';
+import { Info, Calculator } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 
@@ -9,7 +9,7 @@ const AlgorithmInfo = () => {
       <CardHeader className="pb-3">
         <CardTitle className="text-lg flex items-center gap-2 text-slate-800">
           <Info className="h-5 w-5 text-sky-600" />
-          Алгоритмы расчёта
+          Алгоритм расчёта
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -18,7 +18,7 @@ const AlgorithmInfo = () => {
             <AccordionTrigger className="text-slate-700 hover:text-slate-900">
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 rounded-full bg-blue-500" />
-                <span>Центроид (геометрический центр)</span>
+                <span>Центроид (географический центр)</span>
               </div>
             </AccordionTrigger>
             <AccordionContent className="text-slate-600 space-y-3">
@@ -36,50 +36,43 @@ const AlgorithmInfo = () => {
             </AccordionContent>
           </AccordionItem>
 
-          <AccordionItem value="centerOfMass" className="border-slate-200">
+          <AccordionItem value="algorithm" className="border-slate-200">
             <AccordionTrigger className="text-slate-700 hover:text-slate-900">
               <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-red-500" />
-                <span>Центр масс</span>
+                <Calculator className="h-4 w-4 text-slate-500" />
+                <span>Как это работает?</span>
               </div>
             </AccordionTrigger>
             <AccordionContent className="text-slate-600 space-y-3">
-              <p>
-                <strong>Центр масс</strong> — точка, в которой можно считать сосредоточенной 
-                всю массу фигуры. Учитывает распределение площади полигона.
-              </p>
-              <div className="bg-slate-100 p-3 rounded-lg font-mono text-sm">
-                <p>Cx = (1/6A) × Σ(xi + xi+1)(xi×yi+1 - xi+1×yi)</p>
-                <p>Cy = (1/6A) × Σ(yi + yi+1)(xi×yi+1 - xi+1×yi)</p>
-              </div>
-              <p className="text-sm">
-                где A — площадь полигона (формула площади Гаусса).
+              <ol className="list-decimal list-inside space-y-2 text-sm">
+                <li>Вы вводите название населённого пункта</li>
+                <li>Система получает границы через OpenStreetMap API</li>
+                <li>Границы представляются как полигон (многоугольник)</li>
+                <li>Вычисляется центроид полигона с помощью библиотеки Turf.js</li>
+                <li>Результат отображается на карте</li>
+              </ol>
+              <p className="text-sm bg-sky-50 p-2 rounded mt-3">
+                Центроид — это точка, которая является «центром тяжести» фигуры, 
+                если бы она была вырезана из однородного материала.
               </p>
             </AccordionContent>
           </AccordionItem>
 
-          <AccordionItem value="difference" className="border-slate-200">
+          <AccordionItem value="usage" className="border-slate-200">
             <AccordionTrigger className="text-slate-700 hover:text-slate-900">
               <div className="flex items-center gap-2">
-                <Calculator className="h-4 w-4 text-slate-500" />
-                <span>В чём разница?</span>
+                <Info className="h-4 w-4 text-slate-500" />
+                <span>Применение</span>
               </div>
             </AccordionTrigger>
             <AccordionContent className="text-slate-600 space-y-3">
-              <p>
-                Для <strong>выпуклых полигонов</strong> правильной формы (квадрат, круг) 
-                оба метода дают одинаковый результат.
-              </p>
-              <p>
-                Для <strong>сложных полигонов</strong> с вогнутостями результаты могут отличаться:
-              </p>
+              <p>Географический центр применяется для:</p>
               <ul className="list-disc list-inside space-y-1 text-sm">
-                <li>Центроид учитывает только вершины</li>
-                <li>Центр масс учитывает всю площадь фигуры</li>
+                <li>Планирования размещения объектов инфраструктуры</li>
+                <li>Определения оптимальной точки для логистики</li>
+                <li>Геодезических и картографических задач</li>
+                <li>Статистического анализа территорий</li>
               </ul>
-              <p className="text-sm bg-sky-50 p-2 rounded">
-                Для населённых пунктов со сложными границами центр масс обычно даёт более точный «интуитивный» центр.
-              </p>
             </AccordionContent>
           </AccordionItem>
         </Accordion>
