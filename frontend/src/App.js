@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import "./App.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { MapPin, Globe, Compass } from "lucide-react";
-import * as turf from "@turf/turf";
 import SearchInput from "./components/SearchInput";
 import MapView from "./components/MapView";
 import ResultsPanel from "./components/ResultsPanel";
