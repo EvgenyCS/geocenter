@@ -43,7 +43,7 @@ function FitBounds({ bounds }) {
   return null;
 }
 
-const MapView = ({ polygon, centroid, centerOfMass }) => {
+const MapView = ({ polygon, centroid }) => {
   const defaultCenter = [55.7558, 37.6173];
   const defaultZoom = 5;
 
@@ -84,25 +84,11 @@ const MapView = ({ polygon, centroid, centerOfMass }) => {
           <Marker position={[centroid.lat, centroid.lng]} icon={centroidIcon}>
             <Popup>
               <div className="text-center">
-                <strong className="text-blue-600">Центроид (геометрический центр)</strong>
+                <strong className="text-blue-600">Центроид (географический центр)</strong>
                 <br />
                 Широта: {centroid.lat.toFixed(6)}
                 <br />
                 Долгота: {centroid.lng.toFixed(6)}
-              </div>
-            </Popup>
-          </Marker>
-        )}
-        
-        {centerOfMass && (
-          <Marker position={[centerOfMass.lat, centerOfMass.lng]} icon={centerOfMassIcon}>
-            <Popup>
-              <div className="text-center">
-                <strong className="text-red-600">Центр масс</strong>
-                <br />
-                Широта: {centerOfMass.lat.toFixed(6)}
-                <br />
-                Долгота: {centerOfMass.lng.toFixed(6)}
               </div>
             </Popup>
           </Marker>
