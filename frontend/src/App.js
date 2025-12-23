@@ -126,7 +126,6 @@ const HomePage = () => {
               <MapView 
                 polygon={polygon}
                 centroid={centroid}
-                centerOfMass={centerOfMass}
               />
             </div>
             
@@ -135,7 +134,6 @@ const HomePage = () => {
               <ResultsPanel 
                 cityName={cityName}
                 centroid={centroid}
-                centerOfMass={centerOfMass}
                 isLoading={isLoading}
               />
               <AlgorithmInfo />
