@@ -9,24 +9,36 @@ import ResultsPanel from "./components/ResultsPanel";
 import AlgorithmInfo from "./components/AlgorithmInfo";
 import { mockCities, simulateDelay } from "./data/mock";
 
-// Calculate centroid for any GeoJSON geometry (Polygon or MultiPolygon)
-const calculateCentroid = (geojson) => {
+// Calculate geometric center (center of bounding box)
+const calculateGeometricCenter = (geojson) => {
   try {
-    let feature;
-    if (geojson.type === 'Polygon') {
-      feature = turf.polygon(geojson.coordinates);
-    } else if (geojson.type === 'MultiPolygon') {
-      feature = turf.multiPolygon(geojson.coordinates);
-    } else {
-      return null;
-    }
-    const centroid = turf.centroid(feature);
+    let minLat = Infinity, maxLat = -Infinity;
+    let minLng = Infinity, maxLng = -Infinity;
+    
+    // Recursively process all coordinates
+    const processCoords = (coords) => {
+      coords.forEach(coord => {
+        if (Array.isArray(coord[0])) {
+          processCoords(coord);
+        } else {
+          const [lng, lat] = coord;
+          minLat = Math.min(minLat, lat);
+          maxLat = Math.max(maxLat, lat);
+          minLng = Math.min(minLng, lng);
+          maxLng = Math.max(maxLng, lng);
+        }
+      });
+    };
+    
+    processCoords(geojson.coordinates);
+    
+    // Geometric center = center of bounding box
     return {
-      lat: centroid.geometry.coordinates[1],
-      lng: centroid.geometry.coordinates[0]
+      lat: (minLat + maxLat) / 2,
+      lng: (minLng + maxLng) / 2
     };
   } catch (e) {
-    console.error('Error calculating centroid:', e);
+    console.error('Error calculating geometric center:', e);
     return null;
   }
 };
