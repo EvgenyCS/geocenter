@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect } from 'react';
 import { MapContainer, TileLayer, Polygon, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -21,27 +21,67 @@ const centroidIcon = new L.Icon({
   shadowSize: [41, 41]
 });
 
-function FitBounds({ bounds }) {
+function FitBounds({ geojson }) {
   const map = useMap();
   
   useEffect(() => {
-    if (bounds && bounds.length > 0) {
-      const latLngs = bounds.map(coord => [coord[1], coord[0]]);
-      map.fitBounds(latLngs, { padding: [50, 50] });
+    if (geojson) {
+      try {
+        // Create a GeoJSON layer to get bounds
+        const geoLayer = L.geoJSON(geojson);
+        const bounds = geoLayer.getBounds();
+        if (bounds.isValid()) {
+          map.fitBounds(bounds, { padding: [30, 30] });
+        }
+      } catch (e) {
+        console.error('Error fitting bounds:', e);
+      }
     }
-  }, [bounds, map]);
+  }, [geojson, map]);
   
   return null;
 }
 
-const MapView = ({ polygon, centroid }) => {
+// Convert GeoJSON coordinates to Leaflet format [lat, lng]
+const convertCoords = (coords) => {
+  return coords.map(coord => [coord[1], coord[0]]);
+};
+
+// Render polygons from GeoJSON (supports Polygon and MultiPolygon)
+const GeoJSONPolygons = ({ geojson }) => {
+  if (!geojson) return null;
+
+  const polygonStyle = {
+    color: '#0ea5e9',
+    fillColor: '#0ea5e9',
+    fillOpacity: 0.15,
+    weight: 2
+  };
+
+  if (geojson.type === 'Polygon') {
+    // Single polygon - can have holes
+    const positions = geojson.coordinates.map(ring => convertCoords(ring));
+    return <Polygon positions={positions} pathOptions={polygonStyle} />;
+  }
+
+  if (geojson.type === 'MultiPolygon') {
+    // Multiple polygons
+    return (
+      <>
+        {geojson.coordinates.map((polygon, idx) => {
+          const positions = polygon.map(ring => convertCoords(ring));
+          return <Polygon key={idx} positions={positions} pathOptions={polygonStyle} />;
+        })}
+      </>
+    );
+  }
+
+  return null;
+};
+
+const MapView = ({ geojson, centroid }) => {
   const defaultCenter = [55.7558, 37.6173];
   const defaultZoom = 5;
-
-  // Convert polygon coordinates from [lng, lat] to [lat, lng] for Leaflet
-  const polygonPositions = polygon
-    ? polygon.coordinates[0].map(coord => [coord[1], coord[0]])
-    : null;
 
   return (
     <div className="w-full h-full rounded-xl overflow-hidden shadow-lg border border-slate-200">
@@ -56,18 +96,10 @@ const MapView = ({ polygon, centroid }) => {
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         
-        {polygonPositions && (
+        {geojson && (
           <>
-            <Polygon
-              positions={polygonPositions}
-              pathOptions={{
-                color: '#3b82f6',
-                fillColor: '#3b82f6',
-                fillOpacity: 0.2,
-                weight: 2
-              }}
-            />
-            <FitBounds bounds={polygon.coordinates[0]} />
+            <GeoJSONPolygons geojson={geojson} />
+            <FitBounds geojson={geojson} />
           </>
         )}
         
