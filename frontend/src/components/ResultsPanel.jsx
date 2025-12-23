@@ -3,10 +3,10 @@ import { MapPin, Copy, Check, Download, Info } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
+import { Tabs, TabsList, TabsTrigger } from './ui/tabs';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
 
-const CoordinateDisplay = ({ label, coords, color, description }) => {
+const CoordinateDisplay = ({ label, coords, description }) => {
   const [copied, setCopied] = useState(false);
 
   const copyToClipboard = () => {
@@ -17,10 +17,10 @@ const CoordinateDisplay = ({ label, coords, color, description }) => {
   };
 
   return (
-    <div className={`p-4 rounded-lg border-2 ${color === 'blue' ? 'border-blue-200 bg-blue-50' : 'border-red-200 bg-red-50'}`}>
+    <div className="p-4 rounded-lg border-2 border-blue-200 bg-blue-50">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <div className={`w-3 h-3 rounded-full ${color === 'blue' ? 'bg-blue-500' : 'bg-red-500'}`} />
+          <div className="w-3 h-3 rounded-full bg-blue-500" />
           <span className="font-semibold text-slate-800">{label}</span>
           <TooltipProvider>
             <Tooltip>
@@ -60,15 +60,14 @@ const CoordinateDisplay = ({ label, coords, color, description }) => {
   );
 };
 
-const ResultsPanel = ({ cityName, centroid, centerOfMass, isLoading }) => {
+const ResultsPanel = ({ cityName, centroid, isLoading }) => {
   const [exportFormat, setExportFormat] = useState('json');
 
   const exportData = () => {
     const data = {
       city: cityName,
       timestamp: new Date().toISOString(),
-      centroid: centroid ? { latitude: centroid.lat, longitude: centroid.lng } : null,
-      centerOfMass: centerOfMass ? { latitude: centerOfMass.lat, longitude: centerOfMass.lng } : null
+      centroid: centroid ? { latitude: centroid.lat, longitude: centroid.lng } : null
     };
 
     let content, filename, type;
@@ -78,12 +77,9 @@ const ResultsPanel = ({ cityName, centroid, centerOfMass, isLoading }) => {
       filename = `geographic_center_${cityName.replace(/\s+/g, '_')}.json`;
       type = 'application/json';
     } else {
-      content = `Город,Тип центра,Широта,Долгота,Дата\n`;
+      content = `Город,Широта,Долгота,Дата\n`;
       if (centroid) {
-        content += `"${cityName}",Центроид,${centroid.lat.toFixed(6)},${centroid.lng.toFixed(6)},${new Date().toISOString()}\n`;
-      }
-      if (centerOfMass) {
-        content += `"${cityName}",Центр масс,${centerOfMass.lat.toFixed(6)},${centerOfMass.lng.toFixed(6)},${new Date().toISOString()}\n`;
+        content += `"${cityName}",${centroid.lat.toFixed(6)},${centroid.lng.toFixed(6)},${new Date().toISOString()}\n`;
       }
       filename = `geographic_center_${cityName.replace(/\s+/g, '_')}.csv`;
       type = 'text/csv';
@@ -100,7 +96,7 @@ const ResultsPanel = ({ cityName, centroid, centerOfMass, isLoading }) => {
     URL.revokeObjectURL(url);
   };
 
-  if (!centroid && !centerOfMass && !isLoading) {
+  if (!centroid && !isLoading) {
     return (
       <Card className="border-slate-200 bg-slate-50">
         <CardContent className="p-8 text-center">
@@ -118,7 +114,6 @@ const ResultsPanel = ({ cityName, centroid, centerOfMass, isLoading }) => {
           <div className="animate-pulse space-y-4">
             <div className="h-6 bg-slate-200 rounded w-3/4"></div>
             <div className="h-24 bg-slate-200 rounded"></div>
-            <div className="h-24 bg-slate-200 rounded"></div>
           </div>
         </CardContent>
       </Card>
@@ -134,7 +129,7 @@ const ResultsPanel = ({ cityName, centroid, centerOfMass, isLoading }) => {
               <MapPin className="h-5 w-5 text-sky-600" />
               {cityName}
             </CardTitle>
-            <CardDescription className="mt-1">Географические центры населённого пункта</CardDescription>
+            <CardDescription className="mt-1">Географический центр населённого пункта</CardDescription>
           </div>
           <Badge variant="secondary" className="bg-sky-100 text-sky-700">Найдено</Badge>
         </div>
@@ -142,19 +137,9 @@ const ResultsPanel = ({ cityName, centroid, centerOfMass, isLoading }) => {
       <CardContent className="space-y-4">
         {centroid && (
           <CoordinateDisplay
-            label="Центроид"
+            label="Центроид (географический центр)"
             coords={centroid}
-            color="blue"
-            description="Геометрический центр полигона — точка пересечения всех линий симметрии фигуры."
-          />
-        )}
-        
-        {centerOfMass && (
-          <CoordinateDisplay
-            label="Центр масс"
-            coords={centerOfMass}
-            color="red"
-            description="Центр масс полигона — точка, в которой сосредоточена вся масса фигуры при равномерном распределении."
+            description="Геометрический центр полигона — точка, равноудалённая от всех границ населённого пункта."
           />
         )}
 
