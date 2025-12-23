@@ -176,7 +176,7 @@ const MapView = ({ geojson, centroid, keyPoints = [] }) => {
             </div>
             <div className="flex items-center gap-2">
               <div className="w-3 h-3 rounded-full bg-orange-500"></div>
-              <span className="text-slate-600">Вершины полигона</span>
+              <span className="text-slate-600">Выборка точек контура</span>
             </div>
             <div className="flex items-center gap-2">
               <div className="w-4 h-0.5 border-t-2 border-dashed border-red-500"></div>
@@ -184,7 +184,7 @@ const MapView = ({ geojson, centroid, keyPoints = [] }) => {
             </div>
             <div className="flex items-center gap-2">
               <div className="w-3 h-3 rounded-full bg-red-500"></div>
-              <span className="text-slate-600">Центроид</span>
+              <span className="text-slate-600">Центроид (центр тяжести)</span>
             </div>
           </div>
         </div>
