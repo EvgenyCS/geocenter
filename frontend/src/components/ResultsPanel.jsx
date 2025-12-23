@@ -139,7 +139,7 @@ const ResultsPanel = ({ cityName, centroid, isLoading }) => {
           <CoordinateDisplay
             label="Центроид"
             coords={centroid}
-            description="Центр тяжести полигона, вычисленный по формуле Шелковского с учётом площади территории."
+            description="Центр тяжести полигона — точка, в которой фигура балансирует при равномерной плотности."
           />
         )}
 
