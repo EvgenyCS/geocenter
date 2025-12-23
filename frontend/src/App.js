@@ -257,7 +257,7 @@ const HomePage = () => {
               <span className="font-medium">ГеоЦентр</span>
             </div>
             <p className="text-sm text-slate-500">
-              Расчёт центроида по формуле Шелковского (Shoelace formula)
+              Расчёт центроида по формуле Гаусса (Shoelace formula)
             </p>
           </div>
         </div>
