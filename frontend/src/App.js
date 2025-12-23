@@ -8,44 +8,122 @@ import ResultsPanel from "./components/ResultsPanel";
 import AlgorithmInfo from "./components/AlgorithmInfo";
 import { mockCities, simulateDelay } from "./data/mock";
 
-// Calculate geometric center (center of bounding box)
+/**
+ * Вычисление центроида полигона по формуле Шелковского (Shoelace formula)
+ * Это настоящий геометрический центр с учётом площади
+ */
+const calculatePolygonCentroid = (coordinates) => {
+  let totalArea = 0;
+  let centroidX = 0;
+  let centroidY = 0;
+  
+  const n = coordinates.length;
+  
+  for (let i = 0; i < n - 1; i++) {
+    const [x0, y0] = coordinates[i];
+    const [x1, y1] = coordinates[i + 1];
+    
+    const crossProduct = x0 * y1 - x1 * y0;
+    totalArea += crossProduct;
+    centroidX += (x0 + x1) * crossProduct;
+    centroidY += (y0 + y1) * crossProduct;
+  }
+  
+  totalArea /= 2;
+  centroidX /= (6 * totalArea);
+  centroidY /= (6 * totalArea);
+  
+  return { lng: centroidX, lat: centroidY, area: Math.abs(totalArea) };
+};
+
+/**
+ * Вычисление центроида для сложных геометрий (MultiPolygon)
+ * Взвешенный центр по площади каждого полигона
+ */
 const calculateGeometricCenter = (geojson) => {
   try {
-    let minLat = Infinity, maxLat = -Infinity;
-    let minLng = Infinity, maxLng = -Infinity;
+    const polygonCentroids = [];
     
-    // Recursively process all coordinates
-    const processCoords = (coords) => {
-      coords.forEach(coord => {
-        if (Array.isArray(coord[0])) {
-          processCoords(coord);
-        } else {
-          const [lng, lat] = coord;
-          minLat = Math.min(minLat, lat);
-          maxLat = Math.max(maxLat, lat);
-          minLng = Math.min(minLng, lng);
-          maxLng = Math.max(maxLng, lng);
+    // Извлекаем все полигоны
+    const extractPolygons = (coords, type) => {
+      if (type === 'Polygon') {
+        // Берём внешнее кольцо (первый массив координат)
+        const outerRing = coords[0];
+        const centroid = calculatePolygonCentroid(outerRing);
+        if (centroid.area > 0) {
+          polygonCentroids.push(centroid);
         }
-      });
+      } else if (type === 'MultiPolygon') {
+        coords.forEach(polygon => {
+          const outerRing = polygon[0];
+          const centroid = calculatePolygonCentroid(outerRing);
+          if (centroid.area > 0) {
+            polygonCentroids.push(centroid);
+          }
+        });
+      }
     };
     
-    processCoords(geojson.coordinates);
+    extractPolygons(geojson.coordinates, geojson.type);
     
-    // Geometric center = center of bounding box
+    if (polygonCentroids.length === 0) return null;
+    
+    // Взвешенный центроид по площади
+    let totalArea = 0;
+    let weightedLat = 0;
+    let weightedLng = 0;
+    
+    polygonCentroids.forEach(c => {
+      totalArea += c.area;
+      weightedLat += c.lat * c.area;
+      weightedLng += c.lng * c.area;
+    });
+    
     return {
-      lat: (minLat + maxLat) / 2,
-      lng: (minLng + maxLng) / 2
+      lat: weightedLat / totalArea,
+      lng: weightedLng / totalArea
     };
   } catch (e) {
-    console.error('Error calculating geometric center:', e);
+    console.error('Error calculating centroid:', e);
     return null;
   }
+};
+
+/**
+ * Получить ключевые точки для визуализации (выборка вершин)
+ */
+const getKeyPoints = (geojson, maxPoints = 12) => {
+  const points = [];
+  
+  const extractPoints = (coords) => {
+    coords.forEach(coord => {
+      if (Array.isArray(coord[0])) {
+        extractPoints(coord);
+      } else {
+        points.push({ lng: coord[0], lat: coord[1] });
+      }
+    });
+  };
+  
+  extractPoints(geojson.coordinates);
+  
+  // Если точек слишком много, выбираем равномерно распределённые
+  if (points.length <= maxPoints) return points;
+  
+  const step = Math.floor(points.length / maxPoints);
+  const selected = [];
+  for (let i = 0; i < points.length; i += step) {
+    selected.push(points[i]);
+    if (selected.length >= maxPoints) break;
+  }
+  return selected;
 };
 
 const HomePage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [geojson, setGeojson] = useState(null);
   const [centroid, setCentroid] = useState(null);
+  const [keyPoints, setKeyPoints] = useState([]);
   const [cityName, setCityName] = useState("");
   const [error, setError] = useState(null);
 
@@ -56,7 +134,6 @@ const HomePage = () => {
     try {
       await simulateDelay(800);
       
-      // Find city in mock data
       const city = mockCities.find(c => 
         c.name.toLowerCase().includes(query.toLowerCase()) ||
         c.displayName.toLowerCase().includes(query.toLowerCase())
@@ -66,13 +143,18 @@ const HomePage = () => {
         setGeojson(city.geojson);
         setCityName(city.displayName);
         
-        // Calculate geometric center
+        // Вычисляем настоящий центроид
         const centerResult = calculateGeometricCenter(city.geojson);
         setCentroid(centerResult);
+        
+        // Получаем ключевые точки для визуализации
+        const points = getKeyPoints(city.geojson, 16);
+        setKeyPoints(points);
       } else {
         setError("Населённый пункт не найден. Попробуйте: Москва, Санкт-Петербург или Казань");
         setGeojson(null);
         setCentroid(null);
+        setKeyPoints([]);
         setCityName("");
       }
     } catch (err) {
@@ -116,8 +198,8 @@ const HomePage = () => {
             <span className="text-sky-600"> населённого пункта</span>
           </h2>
           <p className="text-lg text-slate-600 mb-8 max-w-2xl mx-auto">
-            Введите название города, и мы рассчитаем его географический 
-            центр (центроид) и покажем реальные границы на карте
+            Введите название города, и мы рассчитаем его геометрический 
+            центр (центроид) по формуле Шелковского
           </p>
           
           {/* Search */}
@@ -149,6 +231,7 @@ const HomePage = () => {
               <MapView 
                 geojson={geojson}
                 centroid={centroid}
+                keyPoints={keyPoints}
               />
             </div>
             
@@ -174,7 +257,7 @@ const HomePage = () => {
               <span className="font-medium">ГеоЦентр</span>
             </div>
             <p className="text-sm text-slate-500">
-              Расчёт географического центра на основе OpenStreetMap и Turf.js
+              Расчёт центроида по формуле Шелковского (Shoelace formula)
             </p>
           </div>
         </div>
