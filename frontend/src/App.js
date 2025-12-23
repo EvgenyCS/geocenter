@@ -6,11 +6,9 @@ import SearchInput from "./components/SearchInput";
 import MapView from "./components/MapView";
 import ResultsPanel from "./components/ResultsPanel";
 import AlgorithmInfo from "./components/AlgorithmInfo";
-import { mockCities, simulateDelay } from "./data/mock";
 
 /**
- * Вычисление центроида полигона по формуле Шелковского (Shoelace formula)
- * Это настоящий геометрический центр с учётом площади
+ * Вычисление центроида полигона по формуле Гаусса (Shoelace formula)
  */
 const calculatePolygonCentroid = (coordinates) => {
   let totalArea = 0;
@@ -30,6 +28,8 @@ const calculatePolygonCentroid = (coordinates) => {
   }
   
   totalArea /= 2;
+  if (Math.abs(totalArea) < 1e-10) return null;
+  
   centroidX /= (6 * totalArea);
   centroidY /= (6 * totalArea);
   
@@ -38,26 +38,23 @@ const calculatePolygonCentroid = (coordinates) => {
 
 /**
  * Вычисление центроида для сложных геометрий (MultiPolygon)
- * Взвешенный центр по площади каждого полигона
  */
 const calculateGeometricCenter = (geojson) => {
   try {
     const polygonCentroids = [];
     
-    // Извлекаем все полигоны
     const extractPolygons = (coords, type) => {
       if (type === 'Polygon') {
-        // Берём внешнее кольцо (первый массив координат)
         const outerRing = coords[0];
         const centroid = calculatePolygonCentroid(outerRing);
-        if (centroid.area > 0) {
+        if (centroid && centroid.area > 0) {
           polygonCentroids.push(centroid);
         }
       } else if (type === 'MultiPolygon') {
         coords.forEach(polygon => {
           const outerRing = polygon[0];
           const centroid = calculatePolygonCentroid(outerRing);
-          if (centroid.area > 0) {
+          if (centroid && centroid.area > 0) {
             polygonCentroids.push(centroid);
           }
         });
@@ -90,9 +87,9 @@ const calculateGeometricCenter = (geojson) => {
 };
 
 /**
- * Получить ключевые точки для визуализации (выборка вершин)
+ * Получить выборку точек для визуализации
  */
-const getKeyPoints = (geojson, maxPoints = 12) => {
+const getKeyPoints = (geojson, maxPoints = 16) => {
   const points = [];
   
   const extractPoints = (coords) => {
@@ -107,7 +104,6 @@ const getKeyPoints = (geojson, maxPoints = 12) => {
   
   extractPoints(geojson.coordinates);
   
-  // Если точек слишком много, выбираем равномерно распределённые
   if (points.length <= maxPoints) return points;
   
   const step = Math.floor(points.length / maxPoints);
@@ -119,6 +115,26 @@ const getKeyPoints = (geojson, maxPoints = 12) => {
   return selected;
 };
 
+/**
+ * Поиск населённого пункта через Nominatim API
+ */
+const searchPlace = async (query) => {
+  const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&polygon_geojson=1&limit=5`;
+  
+  const response = await fetch(url, {
+    headers: {
+      'Accept': 'application/json',
+      'User-Agent': 'GeoCenter App (educational project)'
+    }
+  });
+  
+  if (!response.ok) {
+    throw new Error('Ошибка при поиске');
+  }
+  
+  return response.json();
+};
+
 const HomePage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [geojson, setGeojson] = useState(null);
@@ -126,42 +142,74 @@ const HomePage = () => {
   const [keyPoints, setKeyPoints] = useState([]);
   const [cityName, setCityName] = useState("");
   const [error, setError] = useState(null);
+  const [searchResults, setSearchResults] = useState([]);
 
   const handleSearch = async (query) => {
     setIsLoading(true);
     setError(null);
+    setSearchResults([]);
     
     try {
-      await simulateDelay(800);
+      const results = await searchPlace(query);
       
-      const city = mockCities.find(c => 
-        c.name.toLowerCase().includes(query.toLowerCase()) ||
-        c.displayName.toLowerCase().includes(query.toLowerCase())
-      );
-      
-      if (city) {
-        setGeojson(city.geojson);
-        setCityName(city.displayName);
-        
-        // Вычисляем настоящий центроид
-        const centerResult = calculateGeometricCenter(city.geojson);
-        setCentroid(centerResult);
-        
-        // Получаем ключевые точки для визуализации
-        const points = getKeyPoints(city.geojson, 16);
-        setKeyPoints(points);
-      } else {
-        setError("Населённый пункт не найден. Попробуйте: Москва, Санкт-Петербург или Казань");
+      if (results.length === 0) {
+        setError("Населённый пункт не найден. Попробуйте другой запрос.");
         setGeojson(null);
         setCentroid(null);
         setKeyPoints([]);
         setCityName("");
+        return;
       }
+      
+      // Находим результат с полигоном
+      const placeWithPolygon = results.find(r => 
+        r.geojson && (r.geojson.type === 'Polygon' || r.geojson.type === 'MultiPolygon')
+      );
+      
+      if (!placeWithPolygon) {
+        // Если нет полигона, показываем список результатов для выбора
+        setSearchResults(results);
+        setError("Границы не найдены. Попробуйте выбрать из списка или уточнить запрос.");
+        setGeojson(null);
+        setCentroid(null);
+        setKeyPoints([]);
+        setCityName("");
+        return;
+      }
+      
+      // Устанавливаем данные
+      setGeojson(placeWithPolygon.geojson);
+      setCityName(placeWithPolygon.display_name);
+      
+      // Вычисляем центроид
+      const centerResult = calculateGeometricCenter(placeWithPolygon.geojson);
+      setCentroid(centerResult);
+      
+      // Получаем точки для визуализации
+      const points = getKeyPoints(placeWithPolygon.geojson, 16);
+      setKeyPoints(points);
+      
     } catch (err) {
-      setError("Произошла ошибка при поиске. Попробуйте ещё раз.");
-      console.error(err);
+      console.error('Search error:', err);
+      setError("Произошла ошибка при поиске. Проверьте соединение и попробуйте ещё раз.");
+      setGeojson(null);
+      setCentroid(null);
+      setKeyPoints([]);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleSelectResult = async (result) => {
+    if (result.geojson && (result.geojson.type === 'Polygon' || result.geojson.type === 'MultiPolygon')) {
+      setGeojson(result.geojson);
+      setCityName(result.display_name);
+      setCentroid(calculateGeometricCenter(result.geojson));
+      setKeyPoints(getKeyPoints(result.geojson, 16));
+      setSearchResults([]);
+      setError(null);
+    } else {
+      setError("У выбранного объекта нет границ полигона.");
     }
   };
 
@@ -198,8 +246,8 @@ const HomePage = () => {
             <span className="text-sky-600"> населённого пункта</span>
           </h2>
           <p className="text-lg text-slate-600 mb-8 max-w-2xl mx-auto">
-            Введите название города, и мы рассчитаем его геометрический 
-            центр (центроид) по формуле Гаусса
+            Введите название любого города или посёлка мира, и мы рассчитаем 
+            его геометрический центр (центроид)
           </p>
           
           {/* Search */}
@@ -214,11 +262,31 @@ const HomePage = () => {
             </div>
           )}
           
-          {/* Demo notice */}
-          <p className="mt-4 text-sm text-slate-500">
-            <span className="bg-amber-100 text-amber-700 px-2 py-1 rounded">Demo</span>
-            {" "}Доступные города: Москва, Санкт-Петербург, Казань
-          </p>
+          {/* Search results for selection */}
+          {searchResults.length > 0 && (
+            <div className="mt-4 max-w-2xl mx-auto bg-white rounded-lg shadow-lg border border-slate-200 overflow-hidden">
+              <div className="p-3 bg-slate-50 border-b border-slate-200">
+                <span className="text-sm font-medium text-slate-600">Выберите из найденных:</span>
+              </div>
+              <ul className="divide-y divide-slate-100">
+                {searchResults.map((result, idx) => (
+                  <li 
+                    key={idx}
+                    onClick={() => handleSelectResult(result)}
+                    className="p-3 hover:bg-slate-50 cursor-pointer flex items-start gap-3 transition-colors"
+                  >
+                    <MapPin className="h-5 w-5 text-sky-500 mt-0.5 flex-shrink-0" />
+                    <div className="text-left">
+                      <p className="text-sm text-slate-700">{result.display_name}</p>
+                      <p className="text-xs text-slate-500 mt-1">
+                        {result.type} • {result.geojson ? (result.geojson.type === 'Polygon' || result.geojson.type === 'MultiPolygon' ? '✓ есть границы' : 'только точка') : 'нет границ'}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       </section>
 
@@ -257,7 +325,7 @@ const HomePage = () => {
               <span className="font-medium">ГеоЦентр</span>
             </div>
             <p className="text-sm text-slate-500">
-              Расчёт центроида по формуле Гаусса (Shoelace formula)
+              Данные границ © OpenStreetMap contributors
             </p>
           </div>
         </div>
