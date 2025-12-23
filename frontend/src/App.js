@@ -43,17 +43,13 @@ const HomePage = () => {
         setPolygon(city.bounds);
         setCityName(city.displayName);
         
-        // Calculate centers
+        // Calculate centroid
         const centroidResult = calculateCentroid(city.bounds);
-        const centerOfMassResult = calculateCenterOfMass(city.bounds);
-        
         setCentroid(centroidResult);
-        setCenterOfMass(centerOfMassResult);
       } else {
         setError("Населённый пункт не найден. Попробуйте другой запрос.");
         setPolygon(null);
         setCentroid(null);
-        setCenterOfMass(null);
         setCityName("");
       }
     } catch (err) {
