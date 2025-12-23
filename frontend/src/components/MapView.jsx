@@ -219,7 +219,7 @@ const MapView = ({ geojson, centroid }) => {
             </div>
             <div className="flex items-center gap-2">
               <div className="w-3 h-3 rounded-full bg-red-500"></div>
-              <span className="text-slate-600">Центроид (центр)</span>
+              <span className="text-slate-600">Геометрический центр</span>
             </div>
           </div>
         </div>
