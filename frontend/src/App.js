@@ -19,16 +19,6 @@ const calculateCentroid = (polygon) => {
   };
 };
 
-// Calculate center of mass
-const calculateCenterOfMass = (polygon) => {
-  const feature = turf.polygon(polygon.coordinates);
-  const centerOfMass = turf.centerOfMass(feature);
-  return {
-    lat: centerOfMass.geometry.coordinates[1],
-    lng: centerOfMass.geometry.coordinates[0]
-  };
-};
-
 const HomePage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [polygon, setPolygon] = useState(null);
