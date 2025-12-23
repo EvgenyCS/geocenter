@@ -137,9 +137,9 @@ const ResultsPanel = ({ cityName, centroid, isLoading }) => {
       <CardContent className="space-y-4">
         {centroid && (
           <CoordinateDisplay
-            label="Геометрический центр"
+            label="Центроид"
             coords={centroid}
-            description="Центр ограничивающего прямоугольника — точка пересечения диагоналей bbox территории."
+            description="Центр тяжести полигона, вычисленный по формуле Шелковского с учётом площади территории."
           />
         )}
 
