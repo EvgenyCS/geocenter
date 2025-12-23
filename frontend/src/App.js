@@ -67,9 +67,9 @@ const HomePage = () => {
         setGeojson(city.geojson);
         setCityName(city.displayName);
         
-        // Calculate centroid
-        const centroidResult = calculateCentroid(city.geojson);
-        setCentroid(centroidResult);
+        // Calculate geometric center
+        const centerResult = calculateGeometricCenter(city.geojson);
+        setCentroid(centerResult);
       } else {
         setError("Населённый пункт не найден. Попробуйте: Москва, Санкт-Петербург или Казань");
         setGeojson(null);
