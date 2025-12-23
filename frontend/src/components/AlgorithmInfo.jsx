@@ -14,70 +14,82 @@ const AlgorithmInfo = () => {
       </CardHeader>
       <CardContent>
         <Accordion type="single" collapsible className="w-full">
-          <AccordionItem value="geometric" className="border-slate-200">
+          <AccordionItem value="centroid" className="border-slate-200">
             <AccordionTrigger className="text-slate-700 hover:text-slate-900">
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 rounded-full bg-red-500" />
-                <span>Геометрический центр</span>
+                <span>Формула Шелковского (Shoelace)</span>
               </div>
             </AccordionTrigger>
             <AccordionContent className="text-slate-600 space-y-3">
               <p>
-                <strong>Геометрический центр</strong> — это центр ограничивающего прямоугольника (bounding box).
-                Вычисляется как точка пересечения диагоналей прямоугольника, который полностью охватывает территорию.
+                <strong>Центроид</strong> вычисляется как центр тяжести полигона 
+                с учётом его площади по формуле Шелковского:
               </p>
-              <div className="bg-slate-100 p-3 rounded-lg font-mono text-sm">
-                <p>Cx = (minLng + maxLng) / 2</p>
-                <p>Cy = (minLat + maxLat) / 2</p>
+              <div className="bg-slate-100 p-3 rounded-lg font-mono text-xs space-y-1">
+                <p>A = ½ × Σ(xᵢyᵢ₊₁ - xᵢ₊₁yᵢ)</p>
+                <p>Cx = (1/6A) × Σ(xᵢ + xᵢ₊₁)(xᵢyᵢ₊₁ - xᵢ₊₁yᵢ)</p>
+                <p>Cy = (1/6A) × Σ(yᵢ + yᵢ₊₁)(xᵢyᵢ₊₁ - xᵢ₊₁yᵢ)</p>
               </div>
               <p className="text-sm">
-                где minLng, maxLng — минимальная и максимальная долгота, 
-                minLat, maxLat — минимальная и максимальная широта границ территории.
+                где A — площадь полигона, (xᵢ, yᵢ) — координаты i-й вершины.
               </p>
             </AccordionContent>
           </AccordionItem>
 
-          <AccordionItem value="algorithm" className="border-slate-200">
+          <AccordionItem value="multipolygon" className="border-slate-200">
             <AccordionTrigger className="text-slate-700 hover:text-slate-900">
               <div className="flex items-center gap-2">
                 <Calculator className="h-4 w-4 text-slate-500" />
-                <span>Как это работает?</span>
+                <span>MultiPolygon (сложные границы)</span>
               </div>
             </AccordionTrigger>
             <AccordionContent className="text-slate-600 space-y-3">
-              <ol className="list-decimal list-inside space-y-2 text-sm">
-                <li>Вы вводите название населённого пункта</li>
-                <li>Система получает границы территории из OpenStreetMap</li>
-                <li>Определяется ограничивающий прямоугольник (bbox)</li>
-                <li>Вычисляется центр bbox — точка пересечения диагоналей</li>
-                <li>Результат отображается на карте</li>
+              <p>
+                Для территорий с несколькими частями (MultiPolygon) 
+                вычисляется <strong>взвешенный центроид</strong>:
+              </p>
+              <ol className="list-decimal list-inside space-y-1 text-sm">
+                <li>Вычисляем центроид каждого полигона</li>
+                <li>Вычисляем площадь каждого полигона</li>
+                <li>Итоговый центр = средневзвешенное по площади</li>
               </ol>
-              <div className="text-sm bg-sky-50 p-2 rounded mt-3">
-                <strong>Визуализация:</strong>
-                <ul className="list-disc list-inside mt-1">
-                  <li>Оранжевый пунктир — ограничивающий прямоугольник</li>
-                  <li>Красные линии — оси через центр</li>
-                  <li>Красная точка — геометрический центр</li>
-                </ul>
+              <div className="bg-slate-100 p-3 rounded-lg font-mono text-xs">
+                <p>C = Σ(Cᵢ × Aᵢ) / Σ(Aᵢ)</p>
               </div>
+              <p className="text-sm">
+                Это гарантирует, что большие части территории 
+                сильнее влияют на положение центра.
+              </p>
             </AccordionContent>
           </AccordionItem>
 
-          <AccordionItem value="usage" className="border-slate-200">
+          <AccordionItem value="visualization" className="border-slate-200">
             <AccordionTrigger className="text-slate-700 hover:text-slate-900">
               <div className="flex items-center gap-2">
                 <Info className="h-4 w-4 text-slate-500" />
-                <span>Применение</span>
+                <span>Визуализация на карте</span>
               </div>
             </AccordionTrigger>
             <AccordionContent className="text-slate-600 space-y-3">
-              <p>Геометрический центр применяется для:</p>
-              <ul className="list-disc list-inside space-y-1 text-sm">
-                <li>Определения центральной точки территории</li>
-                <li>Планирования размещения объектов инфраструктуры</li>
-                <li>Геодезических и картографических задач</li>
-                <li>Оптимизации логистических маршрутов</li>
-              </ul>
+              <div className="space-y-2 text-sm">
+                <div className="flex items-center gap-2">
+                  <div className="w-3 h-3 rounded-full bg-orange-500"></div>
+                  <span><strong>Оранжевые точки</strong> — выборка вершин полигона</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-4 h-0.5 border-t-2 border-dashed border-red-500"></div>
+                  <span><strong>Красные линии</strong> — связь вершин с центроидом</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-3 h-3 rounded-full bg-red-500"></div>
+                  <span><strong>Красная точка</strong> — центроид (центр тяжести)</span>
+                </div>
+              </div>
+              <p className="text-sm bg-sky-50 p-2 rounded mt-2">
+                Центроид — это точка равновесия: если вырезать фигуру из картона, 
+                она будет балансировать на этой точке.
+              </p>
             </AccordionContent>
           </AccordionItem>
         </Accordion>
