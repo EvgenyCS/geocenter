@@ -23,7 +23,6 @@ const HomePage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [polygon, setPolygon] = useState(null);
   const [centroid, setCentroid] = useState(null);
-  const [centerOfMass, setCenterOfMass] = useState(null);
   const [cityName, setCityName] = useState("");
   const [error, setError] = useState(null);
 
