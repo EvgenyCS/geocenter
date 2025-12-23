@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { MapContainer, TileLayer, Polygon, Marker, Popup, Polyline, Rectangle, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Polygon, Marker, Popup, Polyline, CircleMarker, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
@@ -41,35 +41,6 @@ function FitBounds({ geojson }) {
   return null;
 }
 
-// Get bounding box from GeoJSON
-const getBoundingBox = (geojson) => {
-  if (!geojson) return null;
-  
-  let minLat = Infinity, maxLat = -Infinity;
-  let minLng = Infinity, maxLng = -Infinity;
-  
-  const processCoords = (coords) => {
-    coords.forEach(coord => {
-      if (Array.isArray(coord[0])) {
-        processCoords(coord);
-      } else {
-        const [lng, lat] = coord;
-        minLat = Math.min(minLat, lat);
-        maxLat = Math.max(maxLat, lat);
-        minLng = Math.min(minLng, lng);
-        maxLng = Math.max(maxLng, lng);
-      }
-    });
-  };
-  
-  processCoords(geojson.coordinates);
-  
-  return {
-    minLat, maxLat, minLng, maxLng,
-    bounds: [[minLat, minLng], [maxLat, maxLng]]
-  };
-};
-
 // Convert GeoJSON coordinates to Leaflet format [lat, lng]
 const convertCoords = (coords) => {
   return coords.map(coord => [coord[1], coord[0]]);
@@ -82,7 +53,7 @@ const GeoJSONPolygons = ({ geojson }) => {
   const polygonStyle = {
     color: '#0ea5e9',
     fillColor: '#0ea5e9',
-    fillOpacity: 0.15,
+    fillOpacity: 0.12,
     weight: 2
   };
 
@@ -105,61 +76,55 @@ const GeoJSONPolygons = ({ geojson }) => {
   return null;
 };
 
-// Visualization lines showing how centroid divides the area
-const CentroidVisualization = ({ centroid, bbox }) => {
-  if (!centroid || !bbox) return null;
-  
-  const { minLat, maxLat, minLng, maxLng } = bbox;
-  
-  // Horizontal line through centroid (from west to east boundary)
-  const horizontalLine = [
-    [centroid.lat, minLng],
-    [centroid.lat, maxLng]
-  ];
-  
-  // Vertical line through centroid (from south to north boundary)
-  const verticalLine = [
-    [minLat, centroid.lng],
-    [maxLat, centroid.lng]
-  ];
+// Visualization: lines from key points to centroid
+const CentroidVisualization = ({ centroid, keyPoints }) => {
+  if (!centroid || !keyPoints || keyPoints.length === 0) return null;
   
   const lineStyle = {
-    color: '#dc2626',
-    weight: 2,
-    dashArray: '8, 8',
-    opacity: 0.8
-  };
-  
-  const bboxStyle = {
-    color: '#f97316',
-    weight: 1,
-    fillOpacity: 0,
+    color: '#ef4444',
+    weight: 1.5,
+    opacity: 0.6,
     dashArray: '4, 4'
   };
 
   return (
     <>
-      {/* Bounding box */}
-      <Rectangle 
-        bounds={bbox.bounds} 
-        pathOptions={bboxStyle}
-      />
+      {/* Lines from key points to centroid */}
+      {keyPoints.map((point, idx) => (
+        <Polyline
+          key={`line-${idx}`}
+          positions={[
+            [point.lat, point.lng],
+            [centroid.lat, centroid.lng]
+          ]}
+          pathOptions={lineStyle}
+        />
+      ))}
       
-      {/* Cross lines through centroid */}
-      <Polyline positions={horizontalLine} pathOptions={lineStyle} />
-      <Polyline positions={verticalLine} pathOptions={lineStyle} />
+      {/* Key points markers */}
+      {keyPoints.map((point, idx) => (
+        <CircleMarker
+          key={`point-${idx}`}
+          center={[point.lat, point.lng]}
+          radius={4}
+          pathOptions={{
+            color: '#f97316',
+            fillColor: '#f97316',
+            fillOpacity: 1,
+            weight: 1
+          }}
+        />
+      ))}
     </>
   );
 };
 
-const MapView = ({ geojson, centroid }) => {
+const MapView = ({ geojson, centroid, keyPoints = [] }) => {
   const defaultCenter = [55.7558, 37.6173];
   const defaultZoom = 5;
-  
-  const bbox = geojson ? getBoundingBox(geojson) : null;
 
   return (
-    <div className="w-full h-full rounded-xl overflow-hidden shadow-lg border border-slate-200">
+    <div className="w-full h-full rounded-xl overflow-hidden shadow-lg border border-slate-200 relative">
       <MapContainer
         center={defaultCenter}
         zoom={defaultZoom}
@@ -178,21 +143,21 @@ const MapView = ({ geojson, centroid }) => {
           </>
         )}
         
-        {/* Visualization: bounding box and cross lines */}
-        <CentroidVisualization centroid={centroid} bbox={bbox} />
+        {/* Visualization: lines to centroid */}
+        <CentroidVisualization centroid={centroid} keyPoints={keyPoints} />
         
         {centroid && (
           <Marker position={[centroid.lat, centroid.lng]} icon={centroidIcon}>
             <Popup>
               <div className="text-center">
-                <strong className="text-red-600">Геометрический центр</strong>
+                <strong className="text-red-600">Центроид (геометрический центр)</strong>
                 <br />
                 Широта: {centroid.lat.toFixed(6)}
                 <br />
                 Долгота: {centroid.lng.toFixed(6)}
                 <br />
                 <span className="text-xs text-slate-500 mt-1 block">
-                  Центр ограничивающего прямоугольника
+                  Вычислен по формуле Шелковского
                 </span>
               </div>
             </Popup>
@@ -210,16 +175,16 @@ const MapView = ({ geojson, centroid }) => {
               <span className="text-slate-600">Границы территории</span>
             </div>
             <div className="flex items-center gap-2">
-              <div className="w-4 h-0.5 border-t-2 border-dashed border-orange-500"></div>
-              <span className="text-slate-600">Ограничивающий прямоугольник</span>
+              <div className="w-3 h-3 rounded-full bg-orange-500"></div>
+              <span className="text-slate-600">Вершины полигона</span>
             </div>
             <div className="flex items-center gap-2">
-              <div className="w-4 h-0.5 border-t-2 border-dashed border-red-600"></div>
-              <span className="text-slate-600">Оси через центроид</span>
+              <div className="w-4 h-0.5 border-t-2 border-dashed border-red-500"></div>
+              <span className="text-slate-600">Линии к центроиду</span>
             </div>
             <div className="flex items-center gap-2">
               <div className="w-3 h-3 rounded-full bg-red-500"></div>
-              <span className="text-slate-600">Геометрический центр</span>
+              <span className="text-slate-600">Центроид</span>
             </div>
           </div>
         </div>
