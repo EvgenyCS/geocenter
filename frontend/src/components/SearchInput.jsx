@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Search, MapPin, Loader2, X } from 'lucide-react';
 import { Input } from './ui/input';
 import { Button } from './ui/button';
-import { mockSearchResults, simulateDelay } from '../data/mock';
 
 const SearchInput = ({ onSearch, isLoading }) => {
   const [query, setQuery] = useState('');
@@ -10,6 +9,7 @@ const SearchInput = ({ onSearch, isLoading }) => {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
   const wrapperRef = useRef(null);
+  const debounceRef = useRef(null);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -22,30 +22,48 @@ const SearchInput = ({ onSearch, isLoading }) => {
   }, []);
 
   useEffect(() => {
-    const fetchSuggestions = async () => {
-      if (query.length < 2) {
-        setSuggestions([]);
-        return;
-      }
+    // Debounced search for suggestions
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+    }
 
+    if (query.length < 3) {
+      setSuggestions([]);
+      return;
+    }
+
+    debounceRef.current = setTimeout(async () => {
       setSearchLoading(true);
-      await simulateDelay(300);
-      
-      // Mock filtering
-      const filtered = mockSearchResults.filter(item =>
-        item.display_name.toLowerCase().includes(query.toLowerCase())
-      );
-      setSuggestions(filtered);
-      setShowSuggestions(true);
-      setSearchLoading(false);
-    };
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&limit=5&addressdetails=1`;
+        const response = await fetch(url, {
+          headers: {
+            'Accept': 'application/json',
+            'User-Agent': 'GeoCenter App (educational project)'
+          }
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          setSuggestions(data);
+          setShowSuggestions(true);
+        }
+      } catch (err) {
+        console.error('Suggestion fetch error:', err);
+      } finally {
+        setSearchLoading(false);
+      }
+    }, 500);
 
-    const debounce = setTimeout(fetchSuggestions, 300);
-    return () => clearTimeout(debounce);
+    return () => {
+      if (debounceRef.current) {
+        clearTimeout(debounceRef.current);
+      }
+    };
   }, [query]);
 
   const handleSelect = (suggestion) => {
-    setQuery(suggestion.display_name);
+    setQuery(suggestion.display_name.split(',')[0]);
     setShowSuggestions(false);
     onSearch(suggestion.display_name);
   };
@@ -77,7 +95,7 @@ const SearchInput = ({ onSearch, isLoading }) => {
               className="pl-10 pr-10 h-12 text-base bg-white border-slate-300 focus:border-sky-500 focus:ring-sky-500"
               disabled={isLoading}
             />
-            {query && (
+            {query && !isLoading && (
               <button
                 type="button"
                 onClick={clearSearch}
@@ -85,6 +103,9 @@ const SearchInput = ({ onSearch, isLoading }) => {
               >
                 <X className="h-4 w-4" />
               </button>
+            )}
+            {searchLoading && (
+              <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 animate-spin" />
             )}
           </div>
           <Button
@@ -104,25 +125,21 @@ const SearchInput = ({ onSearch, isLoading }) => {
       {/* Suggestions dropdown */}
       {showSuggestions && suggestions.length > 0 && (
         <div className="absolute z-50 w-full mt-2 bg-white rounded-lg shadow-xl border border-slate-200 overflow-hidden">
-          {searchLoading ? (
-            <div className="p-4 text-center text-slate-500">
-              <Loader2 className="h-5 w-5 animate-spin inline mr-2" />
-              Поиск...
-            </div>
-          ) : (
-            <ul className="py-2">
-              {suggestions.map((suggestion) => (
-                <li
-                  key={suggestion.place_id}
-                  onClick={() => handleSelect(suggestion)}
-                  className="px-4 py-3 hover:bg-slate-50 cursor-pointer flex items-center gap-3 transition-colors"
-                >
-                  <MapPin className="h-5 w-5 text-sky-500 flex-shrink-0" />
-                  <span className="text-slate-700">{suggestion.display_name}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+          <ul className="py-2 max-h-80 overflow-y-auto">
+            {suggestions.map((suggestion, idx) => (
+              <li
+                key={suggestion.place_id || idx}
+                onClick={() => handleSelect(suggestion)}
+                className="px-4 py-3 hover:bg-slate-50 cursor-pointer flex items-start gap-3 transition-colors"
+              >
+                <MapPin className="h-5 w-5 text-sky-500 flex-shrink-0 mt-0.5" />
+                <div>
+                  <span className="text-slate-700 block">{suggestion.display_name}</span>
+                  <span className="text-xs text-slate-500">{suggestion.type}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </div>
