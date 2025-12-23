@@ -9,19 +9,31 @@ import ResultsPanel from "./components/ResultsPanel";
 import AlgorithmInfo from "./components/AlgorithmInfo";
 import { mockCities, simulateDelay } from "./data/mock";
 
-// Calculate centroid (geometric center)
-const calculateCentroid = (polygon) => {
-  const feature = turf.polygon(polygon.coordinates);
-  const centroid = turf.centroid(feature);
-  return {
-    lat: centroid.geometry.coordinates[1],
-    lng: centroid.geometry.coordinates[0]
-  };
+// Calculate centroid for any GeoJSON geometry (Polygon or MultiPolygon)
+const calculateCentroid = (geojson) => {
+  try {
+    let feature;
+    if (geojson.type === 'Polygon') {
+      feature = turf.polygon(geojson.coordinates);
+    } else if (geojson.type === 'MultiPolygon') {
+      feature = turf.multiPolygon(geojson.coordinates);
+    } else {
+      return null;
+    }
+    const centroid = turf.centroid(feature);
+    return {
+      lat: centroid.geometry.coordinates[1],
+      lng: centroid.geometry.coordinates[0]
+    };
+  } catch (e) {
+    console.error('Error calculating centroid:', e);
+    return null;
+  }
 };
 
 const HomePage = () => {
   const [isLoading, setIsLoading] = useState(false);
-  const [polygon, setPolygon] = useState(null);
+  const [geojson, setGeojson] = useState(null);
   const [centroid, setCentroid] = useState(null);
   const [cityName, setCityName] = useState("");
   const [error, setError] = useState(null);
@@ -31,24 +43,24 @@ const HomePage = () => {
     setError(null);
     
     try {
-      await simulateDelay(1000);
+      await simulateDelay(800);
       
-      // Mock: find city in mock data
+      // Find city in mock data
       const city = mockCities.find(c => 
         c.name.toLowerCase().includes(query.toLowerCase()) ||
         c.displayName.toLowerCase().includes(query.toLowerCase())
       );
       
       if (city) {
-        setPolygon(city.bounds);
+        setGeojson(city.geojson);
         setCityName(city.displayName);
         
         // Calculate centroid
-        const centroidResult = calculateCentroid(city.bounds);
+        const centroidResult = calculateCentroid(city.geojson);
         setCentroid(centroidResult);
       } else {
-        setError("Населённый пункт не найден. Попробуйте другой запрос.");
-        setPolygon(null);
+        setError("Населённый пункт не найден. Попробуйте: Москва, Санкт-Петербург или Казань");
+        setGeojson(null);
         setCentroid(null);
         setCityName("");
       }
@@ -93,8 +105,8 @@ const HomePage = () => {
             <span className="text-sky-600"> населённого пункта</span>
           </h2>
           <p className="text-lg text-slate-600 mb-8 max-w-2xl mx-auto">
-            Введите название города или посёлка, и мы рассчитаем его географический 
-            центр (центроид) и покажем границы на карте
+            Введите название города, и мы рассчитаем его географический 
+            центр (центроид) и покажем реальные границы на карте
           </p>
           
           {/* Search */}
@@ -109,10 +121,10 @@ const HomePage = () => {
             </div>
           )}
           
-          {/* Mock data notice */}
+          {/* Demo notice */}
           <p className="mt-4 text-sm text-slate-500">
             <span className="bg-amber-100 text-amber-700 px-2 py-1 rounded">Demo</span>
-            {" "}Доступные города для демо: Москва, Санкт-Петербург, Казань
+            {" "}Доступные города: Москва, Санкт-Петербург, Казань
           </p>
         </div>
       </section>
@@ -124,7 +136,7 @@ const HomePage = () => {
             {/* Map */}
             <div className="lg:col-span-2 h-[500px] lg:h-[600px]">
               <MapView 
-                polygon={polygon}
+                geojson={geojson}
                 centroid={centroid}
               />
             </div>
