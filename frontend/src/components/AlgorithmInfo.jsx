@@ -18,21 +18,30 @@ const AlgorithmInfo = () => {
             <AccordionTrigger className="text-slate-700 hover:text-slate-900">
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 rounded-full bg-red-500" />
-                <span>Формула Шелковского (Shoelace)</span>
+                <span>Центроид полигона</span>
               </div>
             </AccordionTrigger>
             <AccordionContent className="text-slate-600 space-y-3">
               <p>
-                <strong>Центроид</strong> вычисляется как центр тяжести полигона 
-                с учётом его площади по формуле Шелковского:
+                <strong>Центроид</strong> — это центр тяжести плоской фигуры. 
+                Вычисляется через разбиение полигона на треугольники.
               </p>
-              <div className="bg-slate-100 p-3 rounded-lg font-mono text-xs space-y-1">
-                <p>A = ½ × Σ(xᵢyᵢ₊₁ - xᵢ₊₁yᵢ)</p>
-                <p>Cx = (1/6A) × Σ(xᵢ + xᵢ₊₁)(xᵢyᵢ₊₁ - xᵢ₊₁yᵢ)</p>
-                <p>Cy = (1/6A) × Σ(yᵢ + yᵢ₊₁)(xᵢyᵢ₊₁ - xᵢ₊₁yᵢ)</p>
+              <p className="text-sm">
+                <strong>Шаг 1:</strong> Вычисляем площадь полигона по формуле Гаусса (Shoelace formula):
+              </p>
+              <div className="bg-slate-100 p-3 rounded-lg font-mono text-xs">
+                <p>A = ½ × |Σ(xᵢ × yᵢ₊₁ - xᵢ₊₁ × yᵢ)|</p>
               </div>
               <p className="text-sm">
-                где A — площадь полигона, (xᵢ, yᵢ) — координаты i-й вершины.
+                <strong>Шаг 2:</strong> Вычисляем координаты центроида:
+              </p>
+              <div className="bg-slate-100 p-3 rounded-lg font-mono text-xs space-y-1">
+                <p>Cx = (1/6A) × Σ(xᵢ + xᵢ₊₁) × (xᵢ×yᵢ₊₁ - xᵢ₊₁×yᵢ)</p>
+                <p>Cy = (1/6A) × Σ(yᵢ + yᵢ₊₁) × (xᵢ×yᵢ₊₁ - xᵢ₊₁×yᵢ)</p>
+              </div>
+              <p className="text-sm text-slate-500">
+                где (xᵢ, yᵢ) — координаты i-й вершины полигона, 
+                суммирование по всем рёбрам.
               </p>
             </AccordionContent>
           </AccordionItem>
@@ -41,25 +50,24 @@ const AlgorithmInfo = () => {
             <AccordionTrigger className="text-slate-700 hover:text-slate-900">
               <div className="flex items-center gap-2">
                 <Calculator className="h-4 w-4 text-slate-500" />
-                <span>MultiPolygon (сложные границы)</span>
+                <span>Сложные границы (MultiPolygon)</span>
               </div>
             </AccordionTrigger>
             <AccordionContent className="text-slate-600 space-y-3">
               <p>
-                Для территорий с несколькими частями (MultiPolygon) 
-                вычисляется <strong>взвешенный центроид</strong>:
+                Границы города часто состоят из нескольких частей (острова, эксклавы). 
+                Для них вычисляется <strong>взвешенный центроид</strong>:
               </p>
               <ol className="list-decimal list-inside space-y-1 text-sm">
-                <li>Вычисляем центроид каждого полигона</li>
-                <li>Вычисляем площадь каждого полигона</li>
-                <li>Итоговый центр = средневзвешенное по площади</li>
+                <li>Вычисляем центроид каждой части отдельно</li>
+                <li>Вычисляем площадь каждой части</li>
+                <li>Итоговый центроид = среднее, взвешенное по площади</li>
               </ol>
               <div className="bg-slate-100 p-3 rounded-lg font-mono text-xs">
-                <p>C = Σ(Cᵢ × Aᵢ) / Σ(Aᵢ)</p>
+                <p>C_итог = Σ(Cᵢ × Aᵢ) / Σ(Aᵢ)</p>
               </div>
-              <p className="text-sm">
-                Это гарантирует, что большие части территории 
-                сильнее влияют на положение центра.
+              <p className="text-sm text-slate-500">
+                Большие части территории сильнее влияют на положение центра.
               </p>
             </AccordionContent>
           </AccordionItem>
@@ -68,27 +76,31 @@ const AlgorithmInfo = () => {
             <AccordionTrigger className="text-slate-700 hover:text-slate-900">
               <div className="flex items-center gap-2">
                 <Info className="h-4 w-4 text-slate-500" />
-                <span>Визуализация на карте</span>
+                <span>Что показано на карте</span>
               </div>
             </AccordionTrigger>
             <AccordionContent className="text-slate-600 space-y-3">
               <div className="space-y-2 text-sm">
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-orange-500"></div>
-                  <span><strong>Оранжевые точки</strong> — выборка вершин полигона</span>
+                <div className="flex items-start gap-2">
+                  <div className="w-3 h-3 rounded-full bg-sky-500 mt-0.5 flex-shrink-0"></div>
+                  <span><strong>Синий контур</strong> — реальные границы территории из OpenStreetMap</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-0.5 border-t-2 border-dashed border-red-500"></div>
-                  <span><strong>Красные линии</strong> — связь вершин с центроидом</span>
+                <div className="flex items-start gap-2">
+                  <div className="w-3 h-3 rounded-full bg-orange-500 mt-0.5 flex-shrink-0"></div>
+                  <span><strong>Оранжевые точки</strong> — выборка точек контура для наглядности (не все вершины)</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-red-500"></div>
-                  <span><strong>Красная точка</strong> — центроид (центр тяжести)</span>
+                <div className="flex items-start gap-2">
+                  <div className="w-4 h-0.5 border-t-2 border-dashed border-red-500 mt-1.5 flex-shrink-0"></div>
+                  <span><strong>Красные линии</strong> — визуализация связи точек с центром</span>
+                </div>
+                <div className="flex items-start gap-2">
+                  <div className="w-3 h-3 rounded-full bg-red-500 mt-0.5 flex-shrink-0"></div>
+                  <span><strong>Красный маркер</strong> — вычисленный центроид</span>
                 </div>
               </div>
-              <p className="text-sm bg-sky-50 p-2 rounded mt-2">
-                Центроид — это точка равновесия: если вырезать фигуру из картона, 
-                она будет балансировать на этой точке.
+              <p className="text-sm bg-amber-50 p-2 rounded mt-2">
+                <strong>Примечание:</strong> Оранжевые точки — это лишь визуализация. 
+                Реальный расчёт использует все точки контура (тысячи координат).
               </p>
             </AccordionContent>
           </AccordionItem>
