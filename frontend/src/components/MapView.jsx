@@ -185,14 +185,14 @@ const MapView = ({ geojson, centroid }) => {
           <Marker position={[centroid.lat, centroid.lng]} icon={centroidIcon}>
             <Popup>
               <div className="text-center">
-                <strong className="text-red-600">Центроид (географический центр)</strong>
+                <strong className="text-red-600">Геометрический центр</strong>
                 <br />
                 Широта: {centroid.lat.toFixed(6)}
                 <br />
                 Долгота: {centroid.lng.toFixed(6)}
                 <br />
                 <span className="text-xs text-slate-500 mt-1 block">
-                  Точка пересечения осей
+                  Центр ограничивающего прямоугольника
                 </span>
               </div>
             </Popup>
